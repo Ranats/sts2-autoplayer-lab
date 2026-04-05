@@ -2,16 +2,11 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
-using System.Runtime.InteropServices;
 using System.Text.Json;
 using Microsoft.Diagnostics.Runtime;
 
 internal static class Program
 {
-    private const uint ProcessVmOperation = 0x0008;
-    private const uint ProcessVmWrite = 0x0020;
-    private const uint ProcessQueryInformation = 0x0400;
-
     private static readonly string[] RootTypes =
     {
         "MegaCrit.Sts2.Core.Runs.RunManager",
@@ -40,88 +35,12 @@ internal static class Program
 
     public static int Main(string[] args)
     {
-        bool setPlayerGold = args.Length > 0 && string.Equals(args[0], "--set-player-gold", StringComparison.Ordinal);
-        bool setPlayerEnergy = args.Length > 0 && string.Equals(args[0], "--set-player-energy", StringComparison.Ordinal);
-        bool aliasPowers = args.Length > 0 && string.Equals(args[0], "--alias-powers", StringComparison.Ordinal);
-        bool setPlayerBlock = args.Length > 0 && string.Equals(args[0], "--set-player-block", StringComparison.Ordinal);
-        bool setPowerAmount = args.Length > 0 && string.Equals(args[0], "--set-power-amount", StringComparison.Ordinal);
         bool summaryJson = args.Length > 0 && string.Equals(args[0], "--summary-json", StringComparison.Ordinal);
-        int pidIndex = summaryJson || setPlayerBlock || setPowerAmount || aliasPowers || setPlayerEnergy || setPlayerGold ? 1 : 0;
+        int pidIndex = summaryJson ? 1 : 0;
         if (args.Length <= pidIndex || !int.TryParse(args[pidIndex], NumberStyles.None, CultureInfo.InvariantCulture, out var pid))
         {
-            Console.Error.WriteLine("usage: clrmd_probe [--summary-json] <pid> | [--set-player-block] <pid> <value> | [--set-player-gold] <pid> <value> | [--set-player-energy] <pid> <currentValue> [maxValue] | [--set-power-amount] <pid> <player|enemy> <powerType> <value> | [--alias-powers] <pid> <sourceTarget> <destTarget>");
+            Console.Error.WriteLine("usage: clrmd_probe [--summary-json] <pid>");
             return 1;
-        }
-
-        int requestedBlock = int.MinValue;
-        if (setPlayerBlock && (args.Length <= pidIndex + 1 || !int.TryParse(args[pidIndex + 1], NumberStyles.Integer, CultureInfo.InvariantCulture, out requestedBlock)))
-        {
-            Console.Error.WriteLine("usage: clrmd_probe --set-player-block <pid> <value>");
-            return 1;
-        }
-
-        int requestedGold = int.MinValue;
-        if (setPlayerGold && (args.Length <= pidIndex + 1 || !int.TryParse(args[pidIndex + 1], NumberStyles.Integer, CultureInfo.InvariantCulture, out requestedGold)))
-        {
-            Console.Error.WriteLine("usage: clrmd_probe --set-player-gold <pid> <value>");
-            return 1;
-        }
-
-        int requestedEnergy = int.MinValue;
-        int requestedMaxEnergy = int.MinValue;
-        bool writeMaxEnergy = false;
-        if (setPlayerEnergy)
-        {
-            if (args.Length <= pidIndex + 1 || !int.TryParse(args[pidIndex + 1], NumberStyles.Integer, CultureInfo.InvariantCulture, out requestedEnergy))
-            {
-                Console.Error.WriteLine("usage: clrmd_probe --set-player-energy <pid> <currentValue> [maxValue]");
-                return 1;
-            }
-
-            if (args.Length > pidIndex + 2)
-            {
-                if (!int.TryParse(args[pidIndex + 2], NumberStyles.Integer, CultureInfo.InvariantCulture, out requestedMaxEnergy))
-                {
-                    Console.Error.WriteLine("usage: clrmd_probe --set-player-energy <pid> <currentValue> [maxValue]");
-                    return 1;
-                }
-
-                writeMaxEnergy = true;
-            }
-        }
-
-        string powerTarget = string.Empty;
-        string powerType = string.Empty;
-        int requestedPowerAmount = int.MinValue;
-        if (setPowerAmount)
-        {
-            if (args.Length <= pidIndex + 3)
-            {
-                Console.Error.WriteLine("usage: clrmd_probe --set-power-amount <pid> <player|enemy> <powerType> <value>");
-                return 1;
-            }
-
-            powerTarget = args[pidIndex + 1];
-            powerType = args[pidIndex + 2];
-            if (!int.TryParse(args[pidIndex + 3], NumberStyles.Integer, CultureInfo.InvariantCulture, out requestedPowerAmount))
-            {
-                Console.Error.WriteLine("usage: clrmd_probe --set-power-amount <pid> <player|enemy> <powerType> <value>");
-                return 1;
-            }
-        }
-
-        string aliasSource = string.Empty;
-        string aliasDest = string.Empty;
-        if (aliasPowers)
-        {
-            if (args.Length <= pidIndex + 2)
-            {
-                Console.Error.WriteLine("usage: clrmd_probe --alias-powers <pid> <sourceTarget> <destTarget>");
-                return 1;
-            }
-
-            aliasSource = args[pidIndex + 1];
-            aliasDest = args[pidIndex + 2];
         }
 
         try
@@ -132,36 +51,6 @@ internal static class Program
                 using (ClrRuntime runtime = clrInfo.CreateRuntime())
                 {
                     Dictionary<string, List<ClrObject>> matches = FindHeapObjects(runtime, new HashSet<string>(HeapTypes, StringComparer.Ordinal));
-                    if (setPlayerBlock)
-                    {
-                        Console.WriteLine(JsonSerializer.Serialize(SetPlayerBlock(pid, clrInfo.Version.ToString(), runtime, matches, requestedBlock)));
-                        return 0;
-                    }
-
-                    if (setPlayerGold)
-                    {
-                        Console.WriteLine(JsonSerializer.Serialize(SetPlayerGold(pid, clrInfo.Version.ToString(), runtime, matches, requestedGold)));
-                        return 0;
-                    }
-
-                    if (setPlayerEnergy)
-                    {
-                        Console.WriteLine(JsonSerializer.Serialize(SetPlayerEnergy(pid, clrInfo.Version.ToString(), runtime, matches, requestedEnergy, writeMaxEnergy, requestedMaxEnergy)));
-                        return 0;
-                    }
-
-                    if (aliasPowers)
-                    {
-                        Console.WriteLine(JsonSerializer.Serialize(AliasPowers(pid, clrInfo.Version.ToString(), runtime, matches, aliasSource, aliasDest)));
-                        return 0;
-                    }
-
-                    if (setPowerAmount)
-                    {
-                        Console.WriteLine(JsonSerializer.Serialize(SetPowerAmount(pid, clrInfo.Version.ToString(), runtime, matches, powerTarget, powerType, requestedPowerAmount)));
-                        return 0;
-                    }
-
                     if (summaryJson)
                     {
                         Console.WriteLine(JsonSerializer.Serialize(BuildSummaryPayload(pid, clrInfo.Version.ToString(), runtime, matches)));
@@ -221,20 +110,6 @@ internal static class Program
             return 2;
         }
     }
-
-    [DllImport("kernel32.dll", SetLastError = true)]
-    private static extern IntPtr OpenProcess(uint desiredAccess, bool inheritHandle, int processId);
-
-    [DllImport("kernel32.dll", SetLastError = true)]
-    private static extern bool CloseHandle(IntPtr handle);
-
-    [DllImport("kernel32.dll", SetLastError = true)]
-    private static extern bool WriteProcessMemory(
-        IntPtr processHandle,
-        UIntPtr baseAddress,
-        byte[] buffer,
-        UIntPtr size,
-        out UIntPtr bytesWritten);
 
     private static ClrType FindType(ClrRuntime runtime, string fullName)
     {
@@ -674,275 +549,6 @@ internal static class Program
         return obj.IsNull ? "" : string.Format(CultureInfo.InvariantCulture, "0x{0:x}", obj.Address);
     }
 
-    private static Dictionary<string, object> SetPlayerBlock(
-        int pid,
-        string runtimeVersion,
-        ClrRuntime runtime,
-        Dictionary<string, List<ClrObject>> matches,
-        int requestedBlock)
-    {
-        ClrObject creature = ResolvePlayerCreature(matches);
-        if (creature.IsNull || creature.Type == null)
-        {
-            throw new InvalidOperationException("player creature not found");
-        }
-
-        ClrInstanceField blockField = creature.Type.Fields.FirstOrDefault(field => string.Equals(field.Name, "_block", StringComparison.Ordinal));
-        if (blockField == null)
-        {
-            throw new InvalidOperationException("Creature._block field not found");
-        }
-
-        ulong fieldAddress = blockField.GetAddress(creature.Address, false);
-        int previousBlock = ReadIntField(creature, "_block");
-        WriteInt32(pid, fieldAddress, requestedBlock);
-
-        Dictionary<string, object> summary = BuildSummaryPayload(pid, runtimeVersion, runtime, matches);
-        summary["block"] = requestedBlock;
-        summary["write"] = new Dictionary<string, object>
-        {
-            ["field"] = "player_block",
-            ["address"] = string.Format(CultureInfo.InvariantCulture, "0x{0:x}", fieldAddress),
-            ["previous"] = previousBlock,
-            ["requested"] = requestedBlock,
-        };
-        return summary;
-    }
-
-    private static Dictionary<string, object> SetPlayerGold(
-        int pid,
-        string runtimeVersion,
-        ClrRuntime runtime,
-        Dictionary<string, List<ClrObject>> matches,
-        int requestedGold)
-    {
-        ClrObject goldNode = FirstObject(matches, "MegaCrit.sts2.Core.Nodes.TopBar.NTopBarGold");
-        ClrObject hpNode = FirstObject(matches, "MegaCrit.sts2.Core.Nodes.TopBar.NTopBarHp");
-        ClrObject player = ReadNamedObjectField(goldNode, "_player");
-        if (player.IsNull)
-        {
-            player = ReadNamedObjectField(hpNode, "_player");
-        }
-
-        if (player.IsNull || player.Type == null)
-        {
-            throw new InvalidOperationException("player not found");
-        }
-
-        ClrInstanceField goldField = player.Type.Fields.FirstOrDefault(field => string.Equals(field.Name, "_gold", StringComparison.Ordinal));
-        if (goldField == null)
-        {
-            throw new InvalidOperationException("Player._gold field not found");
-        }
-
-        ulong goldAddress = goldField.GetAddress(player.Address, false);
-        int previousGold = ReadIntField(player, "_gold");
-        WriteInt32(pid, goldAddress, requestedGold);
-
-        ulong uiAddress = 0;
-        int previousUiGold = int.MinValue;
-        bool wroteUiGold = false;
-        if (!goldNode.IsNull && goldNode.Type != null)
-        {
-            ClrInstanceField uiField = goldNode.Type.Fields.FirstOrDefault(field => string.Equals(field.Name, "_currentGold", StringComparison.Ordinal));
-            if (uiField != null)
-            {
-                uiAddress = uiField.GetAddress(goldNode.Address, false);
-                previousUiGold = ReadIntField(goldNode, "_currentGold");
-                WriteInt32(pid, uiAddress, requestedGold);
-                wroteUiGold = true;
-            }
-        }
-
-        Dictionary<string, object> summary = BuildSummaryPayload(pid, runtimeVersion, runtime, matches);
-        summary["gold"] = requestedGold;
-        summary["write"] = new Dictionary<string, object>
-        {
-            ["field"] = "player_gold",
-            ["gold_address"] = string.Format(CultureInfo.InvariantCulture, "0x{0:x}", goldAddress),
-            ["previous_gold"] = previousGold,
-            ["requested_gold"] = requestedGold,
-            ["ui_address"] = uiAddress == 0 ? "" : string.Format(CultureInfo.InvariantCulture, "0x{0:x}", uiAddress),
-            ["previous_ui_gold"] = previousUiGold == int.MinValue ? previousGold : previousUiGold,
-            ["wrote_ui_gold"] = wroteUiGold,
-        };
-        return summary;
-    }
-
-    private static Dictionary<string, object> SetPlayerEnergy(
-        int pid,
-        string runtimeVersion,
-        ClrRuntime runtime,
-        Dictionary<string, List<ClrObject>> matches,
-        int requestedEnergy,
-        bool writeMaxEnergy,
-        int requestedMaxEnergy)
-    {
-        ClrObject goldNode = FirstObject(matches, "MegaCrit.sts2.Core.Nodes.TopBar.NTopBarGold");
-        ClrObject hpNode = FirstObject(matches, "MegaCrit.sts2.Core.Nodes.TopBar.NTopBarHp");
-        ClrObject player = ReadNamedObjectField(goldNode, "_player");
-        if (player.IsNull)
-        {
-            player = ReadNamedObjectField(hpNode, "_player");
-        }
-
-        if (player.IsNull || player.Type == null)
-        {
-            throw new InvalidOperationException("player not found");
-        }
-
-        ClrObject playerCombatState = ReadNamedObjectField(player, "<PlayerCombatState>k__BackingField");
-        if (playerCombatState.IsNull || playerCombatState.Type == null)
-        {
-            throw new InvalidOperationException("player combat state not found");
-        }
-
-        ClrInstanceField energyField = playerCombatState.Type.Fields.FirstOrDefault(field => string.Equals(field.Name, "_energy", StringComparison.Ordinal));
-        if (energyField == null)
-        {
-            throw new InvalidOperationException("PlayerCombatState._energy field not found");
-        }
-
-        ulong energyAddress = energyField.GetAddress(playerCombatState.Address, false);
-        int previousEnergy = ReadIntField(playerCombatState, "_energy");
-        WriteInt32(pid, energyAddress, requestedEnergy);
-
-        int previousMaxEnergy = ReadIntField(player, "<MaxEnergy>k__BackingField");
-        ulong maxEnergyAddress = 0;
-        if (writeMaxEnergy)
-        {
-            ClrInstanceField maxEnergyField = player.Type.Fields.FirstOrDefault(field => string.Equals(field.Name, "<MaxEnergy>k__BackingField", StringComparison.Ordinal));
-            if (maxEnergyField == null)
-            {
-                throw new InvalidOperationException("Player.<MaxEnergy>k__BackingField field not found");
-            }
-
-            maxEnergyAddress = maxEnergyField.GetAddress(player.Address, false);
-            WriteInt32(pid, maxEnergyAddress, requestedMaxEnergy);
-        }
-
-        Dictionary<string, object> summary = BuildSummaryPayload(pid, runtimeVersion, runtime, matches);
-        summary["energy"] = requestedEnergy;
-        if (writeMaxEnergy)
-        {
-            summary["max_energy"] = requestedMaxEnergy;
-        }
-
-        summary["write"] = new Dictionary<string, object>
-        {
-            ["field"] = "player_energy",
-            ["energy_address"] = string.Format(CultureInfo.InvariantCulture, "0x{0:x}", energyAddress),
-            ["previous_energy"] = previousEnergy,
-            ["requested_energy"] = requestedEnergy,
-            ["max_energy_address"] = maxEnergyAddress == 0 ? "" : string.Format(CultureInfo.InvariantCulture, "0x{0:x}", maxEnergyAddress),
-            ["previous_max_energy"] = previousMaxEnergy,
-            ["requested_max_energy"] = writeMaxEnergy ? requestedMaxEnergy : previousMaxEnergy,
-            ["wrote_max_energy"] = writeMaxEnergy,
-        };
-        return summary;
-    }
-
-    private static Dictionary<string, object> SetPowerAmount(
-        int pid,
-        string runtimeVersion,
-        ClrRuntime runtime,
-        Dictionary<string, List<ClrObject>> matches,
-        string targetKind,
-        string powerType,
-        int requestedAmount)
-    {
-        ClrObject targetCreature;
-        ClrObject power = ResolvePower(matches, targetKind, powerType, out targetCreature);
-        if (power.IsNull || power.Type == null)
-        {
-            throw new InvalidOperationException(
-                string.Format(
-                    CultureInfo.InvariantCulture,
-                    "power not found: {0}/{1}; available=[{2}]",
-                    targetKind,
-                    powerType,
-                    string.Join(", ", ListAvailablePowers(matches, targetKind))));
-        }
-
-        ClrInstanceField amountField = power.Type.Fields.FirstOrDefault(field => string.Equals(field.Name, "_amount", StringComparison.Ordinal));
-        if (amountField == null)
-        {
-            throw new InvalidOperationException("PowerModel._amount field not found");
-        }
-
-        ulong fieldAddress = amountField.GetAddress(power.Address, false);
-        int previousAmount = ReadIntField(power, "_amount");
-        WriteInt32(pid, fieldAddress, requestedAmount);
-
-        Dictionary<string, object> summary = BuildSummaryPayload(pid, runtimeVersion, runtime, matches);
-        PatchSummaryPowerAmount(summary, targetKind, power, requestedAmount);
-        summary["write"] = new Dictionary<string, object>
-        {
-            ["field"] = "power_amount",
-            ["target"] = targetKind,
-            ["power_type"] = power.Type.Name,
-            ["power_address"] = FormatAddress(power),
-            ["target_creature"] = FormatAddress(targetCreature),
-            ["address"] = string.Format(CultureInfo.InvariantCulture, "0x{0:x}", fieldAddress),
-            ["previous"] = previousAmount,
-            ["requested"] = requestedAmount,
-        };
-        return summary;
-    }
-
-    private static Dictionary<string, object> AliasPowers(
-        int pid,
-        string runtimeVersion,
-        ClrRuntime runtime,
-        Dictionary<string, List<ClrObject>> matches,
-        string sourceTarget,
-        string destTarget)
-    {
-        ClrObject sourceCreature = ResolveCreature(matches, sourceTarget);
-        ClrObject destCreature = ResolveCreature(matches, destTarget);
-        if (sourceCreature.IsNull || destCreature.IsNull)
-        {
-            throw new InvalidOperationException(
-                string.Format(
-                    CultureInfo.InvariantCulture,
-                    "alias target not found: source={0} dest={1}",
-                    sourceTarget,
-                    destTarget));
-        }
-
-        ClrObject sourcePowers = ReadNamedObjectField(sourceCreature, "_powers");
-        if (sourcePowers.IsNull)
-        {
-            throw new InvalidOperationException(string.Format(CultureInfo.InvariantCulture, "source target has no power list: {0}", sourceTarget));
-        }
-
-        ClrInstanceField powersField = destCreature.Type == null
-            ? null
-            : destCreature.Type.Fields.FirstOrDefault(field => string.Equals(field.Name, "_powers", StringComparison.Ordinal));
-        if (powersField == null)
-        {
-            throw new InvalidOperationException("Creature._powers field not found on destination");
-        }
-
-        ulong fieldAddress = powersField.GetAddress(destCreature.Address, false);
-        ClrObject previousPowers = ReadNamedObjectField(destCreature, "_powers");
-        WriteUInt64(pid, fieldAddress, sourcePowers.Address);
-
-        Dictionary<string, object> summary = BuildSummaryPayload(pid, runtimeVersion, runtime, matches);
-        summary["write"] = new Dictionary<string, object>
-        {
-            ["field"] = "power_list_alias",
-            ["source"] = sourceTarget,
-            ["dest"] = destTarget,
-            ["source_creature"] = FormatAddress(sourceCreature),
-            ["dest_creature"] = FormatAddress(destCreature),
-            ["previous"] = FormatAddress(previousPowers),
-            ["requested"] = FormatAddress(sourcePowers),
-            ["address"] = string.Format(CultureInfo.InvariantCulture, "0x{0:x}", fieldAddress),
-        };
-        return summary;
-    }
-
     private static ClrObject ResolvePlayerCreature(Dictionary<string, List<ClrObject>> matches)
     {
         ClrObject goldNode = FirstObject(matches, "MegaCrit.sts2.Core.Nodes.TopBar.NTopBarGold");
@@ -1121,66 +727,6 @@ internal static class Program
                     return;
                 }
             }
-        }
-    }
-
-    private static void WriteInt32(int pid, ulong address, int value)
-    {
-        IntPtr processHandle = OpenProcess(ProcessVmOperation | ProcessVmWrite | ProcessQueryInformation, false, pid);
-        if (processHandle == IntPtr.Zero)
-        {
-            throw new InvalidOperationException(string.Format(CultureInfo.InvariantCulture, "OpenProcess failed: {0}", Marshal.GetLastWin32Error()));
-        }
-
-        try
-        {
-            byte[] buffer = BitConverter.GetBytes(value);
-            UIntPtr bytesWritten;
-            bool ok = WriteProcessMemory(processHandle, new UIntPtr(address), buffer, new UIntPtr((uint)buffer.Length), out bytesWritten);
-            if (!ok || bytesWritten.ToUInt64() != (ulong)buffer.Length)
-            {
-                throw new InvalidOperationException(
-                    string.Format(
-                        CultureInfo.InvariantCulture,
-                        "WriteProcessMemory failed: ok={0} bytes={1} error={2}",
-                        ok,
-                        bytesWritten.ToUInt64(),
-                        Marshal.GetLastWin32Error()));
-            }
-        }
-        finally
-        {
-            CloseHandle(processHandle);
-        }
-    }
-
-    private static void WriteUInt64(int pid, ulong address, ulong value)
-    {
-        IntPtr processHandle = OpenProcess(ProcessVmOperation | ProcessVmWrite | ProcessQueryInformation, false, pid);
-        if (processHandle == IntPtr.Zero)
-        {
-            throw new InvalidOperationException(string.Format(CultureInfo.InvariantCulture, "OpenProcess failed: {0}", Marshal.GetLastWin32Error()));
-        }
-
-        try
-        {
-            byte[] buffer = BitConverter.GetBytes(value);
-            UIntPtr bytesWritten;
-            bool ok = WriteProcessMemory(processHandle, new UIntPtr(address), buffer, new UIntPtr((uint)buffer.Length), out bytesWritten);
-            if (!ok || bytesWritten.ToUInt64() != (ulong)buffer.Length)
-            {
-                throw new InvalidOperationException(
-                    string.Format(
-                        CultureInfo.InvariantCulture,
-                        "WriteProcessMemory failed: ok={0} bytes={1} error={2}",
-                        ok,
-                        bytesWritten.ToUInt64(),
-                        Marshal.GetLastWin32Error()));
-            }
-        }
-        finally
-        {
-            CloseHandle(processHandle);
         }
     }
 
