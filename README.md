@@ -2,7 +2,7 @@
 
 WIP research repository for local Slay the Spire 2 autoplay, live-state observation, and decision-loop experiments.
 
-This repository was cut out from the mixed `sts-managed-controls` working tree so autoplay work can continue independently from the public `STS Managed Controls` release track.
+This repository is intended to stand on its own for autoplay research. It keeps the read-only memory and managed-state probing needed to stabilize automation, but drops the managed-controls product surface and write-oriented tooling.
 
 ## Current Focus
 
@@ -10,14 +10,14 @@ This repository was cut out from the mixed `sts-managed-controls` working tree s
 - Windows input and capture backend experiments
 - heuristic and model-assisted action selection
 - run logging, trace analysis, and KB overlay learning
-- managed/memory probing as supporting research instrumentation
+- OCR plus read-only managed/memory probing as supporting instrumentation for more stable state detection
 
 ## Status
 
 This is not a polished public release.
 
 - APIs and CLI commands may change without notice
-- some managed-controls-era helper modules are still present while the split is being cleaned up
+- this repo intentionally excludes managed-controls GUI, license gating, memory writes, and bridge/mod write paths
 - expect rough edges around local environment setup and live game compatibility
 
 ## Quick Start
@@ -39,12 +39,14 @@ Useful lab entrypoints:
 
 ```powershell
 python -m sts_bot.cli probe-live --profile profiles\windows.example.json
+python -m sts_bot.cli probe-memory --profile profiles\windows.example.json
+python -m sts_bot.cli probe-managed --profile profiles\windows.example.json
 python -m sts_bot.cli run-live --profile profiles\windows.example.json
 python -m sts_bot.cli run-live-loop --profile profiles\windows.example.json
 python -m sts_bot.cli watch-live --profile profiles\windows.example.json --output observations\live.jsonl
 python -m sts_bot.cli analyze --db data\runs.sqlite3
 ```
 
-## Split Note
+## Scope
 
-`STS Managed Controls` remains the public-facing release in its own repository. This repository is the working area for autoplay and automation research.
+This repository is meant to stand on its own for autoplay and autoclear research. Read-only managed and memory probes stay here because they support state acquisition for automation; managed-controls-specific product surfaces do not.

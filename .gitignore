@@ -11,21 +11,11 @@ captures/
 observations/
 reports/
 dist/
-.managed_controls/
 
 data/
 AGENTS.md
 
-docs/workstreams/*
-!docs/workstreams/managed_runtime_controls.md
-
 tmp/*
-!tmp/codex_bridge_mod/
-tmp/codex_bridge_mod/*
-!tmp/codex_bridge_mod/CodexBridge.cs
-!tmp/type_probe/
-tmp/type_probe/*
-!tmp/type_probe/Program.cs
 !tmp/clrmd_probe/
 tmp/clrmd_probe/*
 !tmp/clrmd_probe/Program.cs

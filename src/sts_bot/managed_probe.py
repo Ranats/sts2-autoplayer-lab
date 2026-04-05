@@ -15,206 +15,6 @@ class ManagedProbeError(RuntimeError):
 
 
 @dataclass(frozen=True)
-class ManagedBlockWriteResult:
-    snapshot: "ManagedProbeSnapshot"
-    field: str
-    address: str
-    previous: int
-    requested: int
-
-    @classmethod
-    def from_payload(cls, payload: object) -> "ManagedBlockWriteResult":
-        data = _require_dict(payload, "managed block write payload")
-        write = _require_dict(data.get("write"), "managed block write payload.write")
-        return cls(
-            snapshot=ManagedProbeSnapshot.from_payload(data),
-            field=str(write.get("field", "")),
-            address=str(write.get("address", "")),
-            previous=_parse_int(write.get("previous"), "previous"),
-            requested=_parse_int(write.get("requested"), "requested"),
-        )
-
-    def to_dict(self) -> dict[str, object]:
-        payload = self.snapshot.to_dict()
-        payload["write"] = {
-            "field": self.field,
-            "address": self.address,
-            "previous": self.previous,
-            "requested": self.requested,
-        }
-        return payload
-
-
-@dataclass(frozen=True)
-class ManagedPowerWriteResult:
-    snapshot: "ManagedProbeSnapshot"
-    field: str
-    target: str
-    power_type: str
-    power_address: str
-    target_creature: str
-    address: str
-    previous: int
-    requested: int
-
-    @classmethod
-    def from_payload(cls, payload: object) -> "ManagedPowerWriteResult":
-        data = _require_dict(payload, "managed power write payload")
-        write = _require_dict(data.get("write"), "managed power write payload.write")
-        return cls(
-            snapshot=ManagedProbeSnapshot.from_payload(data),
-            field=str(write.get("field", "")),
-            target=str(write.get("target", "")),
-            power_type=str(write.get("power_type", "")),
-            power_address=str(write.get("power_address", "")),
-            target_creature=str(write.get("target_creature", "")),
-            address=str(write.get("address", "")),
-            previous=_parse_int(write.get("previous"), "previous"),
-            requested=_parse_int(write.get("requested"), "requested"),
-        )
-
-    def to_dict(self) -> dict[str, object]:
-        payload = self.snapshot.to_dict()
-        payload["write"] = {
-            "field": self.field,
-            "target": self.target,
-            "power_type": self.power_type,
-            "power_address": self.power_address,
-            "target_creature": self.target_creature,
-            "address": self.address,
-            "previous": self.previous,
-            "requested": self.requested,
-        }
-        return payload
-
-
-@dataclass(frozen=True)
-class ManagedPowerAliasResult:
-    snapshot: "ManagedProbeSnapshot"
-    field: str
-    source: str
-    dest: str
-    source_creature: str
-    dest_creature: str
-    previous: str
-    requested: str
-    address: str
-
-    @classmethod
-    def from_payload(cls, payload: object) -> "ManagedPowerAliasResult":
-        data = _require_dict(payload, "managed power alias payload")
-        write = _require_dict(data.get("write"), "managed power alias payload.write")
-        return cls(
-            snapshot=ManagedProbeSnapshot.from_payload(data),
-            field=str(write.get("field", "")),
-            source=str(write.get("source", "")),
-            dest=str(write.get("dest", "")),
-            source_creature=str(write.get("source_creature", "")),
-            dest_creature=str(write.get("dest_creature", "")),
-            previous=str(write.get("previous", "")),
-            requested=str(write.get("requested", "")),
-            address=str(write.get("address", "")),
-        )
-
-    def to_dict(self) -> dict[str, object]:
-        payload = self.snapshot.to_dict()
-        payload["write"] = {
-            "field": self.field,
-            "source": self.source,
-            "dest": self.dest,
-            "source_creature": self.source_creature,
-            "dest_creature": self.dest_creature,
-            "previous": self.previous,
-            "requested": self.requested,
-            "address": self.address,
-        }
-        return payload
-
-
-@dataclass(frozen=True)
-class ManagedEnergyWriteResult:
-    snapshot: "ManagedProbeSnapshot"
-    field: str
-    energy_address: str
-    previous_energy: int
-    requested_energy: int
-    max_energy_address: str
-    previous_max_energy: int
-    requested_max_energy: int
-    wrote_max_energy: bool
-
-    @classmethod
-    def from_payload(cls, payload: object) -> "ManagedEnergyWriteResult":
-        data = _require_dict(payload, "managed energy write payload")
-        write = _require_dict(data.get("write"), "managed energy write payload.write")
-        return cls(
-            snapshot=ManagedProbeSnapshot.from_payload(data),
-            field=str(write.get("field", "")),
-            energy_address=str(write.get("energy_address", "")),
-            previous_energy=_parse_int(write.get("previous_energy"), "previous_energy"),
-            requested_energy=_parse_int(write.get("requested_energy"), "requested_energy"),
-            max_energy_address=str(write.get("max_energy_address", "")),
-            previous_max_energy=_parse_int(write.get("previous_max_energy"), "previous_max_energy"),
-            requested_max_energy=_parse_int(write.get("requested_max_energy"), "requested_max_energy"),
-            wrote_max_energy=bool(write.get("wrote_max_energy", False)),
-        )
-
-    def to_dict(self) -> dict[str, object]:
-        payload = self.snapshot.to_dict()
-        payload["write"] = {
-            "field": self.field,
-            "energy_address": self.energy_address,
-            "previous_energy": self.previous_energy,
-            "requested_energy": self.requested_energy,
-            "max_energy_address": self.max_energy_address,
-            "previous_max_energy": self.previous_max_energy,
-            "requested_max_energy": self.requested_max_energy,
-            "wrote_max_energy": self.wrote_max_energy,
-        }
-        return payload
-
-
-@dataclass(frozen=True)
-class ManagedGoldWriteResult:
-    snapshot: "ManagedProbeSnapshot"
-    field: str
-    gold_address: str
-    previous_gold: int
-    requested_gold: int
-    ui_address: str
-    previous_ui_gold: int
-    wrote_ui_gold: bool
-
-    @classmethod
-    def from_payload(cls, payload: object) -> "ManagedGoldWriteResult":
-        data = _require_dict(payload, "managed gold write payload")
-        write = _require_dict(data.get("write"), "managed gold write payload.write")
-        return cls(
-            snapshot=ManagedProbeSnapshot.from_payload(data),
-            field=str(write.get("field", "")),
-            gold_address=str(write.get("gold_address", "")),
-            previous_gold=_parse_int(write.get("previous_gold"), "previous_gold"),
-            requested_gold=_parse_int(write.get("requested_gold"), "requested_gold"),
-            ui_address=str(write.get("ui_address", "")),
-            previous_ui_gold=_parse_int(write.get("previous_ui_gold"), "previous_ui_gold"),
-            wrote_ui_gold=bool(write.get("wrote_ui_gold", False)),
-        )
-
-    def to_dict(self) -> dict[str, object]:
-        payload = self.snapshot.to_dict()
-        payload["write"] = {
-            "field": self.field,
-            "gold_address": self.gold_address,
-            "previous_gold": self.previous_gold,
-            "requested_gold": self.requested_gold,
-            "ui_address": self.ui_address,
-            "previous_ui_gold": self.previous_ui_gold,
-            "wrote_ui_gold": self.wrote_ui_gold,
-        }
-        return payload
-
-
-@dataclass(frozen=True)
 class ManagedPowerSnapshot:
     address: str
     type_name: str
@@ -343,33 +143,7 @@ class ManagedSnapshotProbe:
         payload = self._run_helper(pid)
         return ManagedProbeSnapshot.from_payload(payload)
 
-    def set_player_block(self, pid: int, value: int) -> ManagedBlockWriteResult:
-        payload = self._run_helper_command("--set-player-block", str(pid), str(value))
-        return ManagedBlockWriteResult.from_payload(payload)
-
-    def set_power_amount(self, pid: int, *, target: str, power_type: str, value: int) -> ManagedPowerWriteResult:
-        payload = self._run_helper_command("--set-power-amount", str(pid), target, power_type, str(value))
-        return ManagedPowerWriteResult.from_payload(payload)
-
-    def alias_powers(self, pid: int, *, source: str, dest: str) -> ManagedPowerAliasResult:
-        payload = self._run_helper_command("--alias-powers", str(pid), source, dest)
-        return ManagedPowerAliasResult.from_payload(payload)
-
-    def set_player_energy(self, pid: int, *, energy: int, max_energy: int | None = None) -> ManagedEnergyWriteResult:
-        args = ["--set-player-energy", str(pid), str(energy)]
-        if max_energy is not None:
-            args.append(str(max_energy))
-        payload = self._run_helper_command(*args)
-        return ManagedEnergyWriteResult.from_payload(payload)
-
-    def set_player_gold(self, pid: int, *, gold: int) -> ManagedGoldWriteResult:
-        payload = self._run_helper_command("--set-player-gold", str(pid), str(gold))
-        return ManagedGoldWriteResult.from_payload(payload)
-
     def _run_helper(self, pid: int) -> dict[str, object]:
-        return self._run_helper_command("--summary-json", str(pid))
-
-    def _run_helper_command(self, *args: str) -> dict[str, object]:
         helper_dll, runtimeconfig = self._ensure_probe_helper()
         dotnet = shutil.which("dotnet")
         if dotnet is None:
@@ -381,7 +155,8 @@ class ManagedSnapshotProbe:
             "--runtimeconfig",
             str(runtimeconfig),
             str(helper_dll),
-            *args,
+            "--summary-json",
+            str(pid),
         ]
         completed = subprocess.run(
             command,
@@ -507,51 +282,7 @@ class ManagedSnapshotProbe:
 
 
 def probe_managed_numeric(pid: int, *, workspace_dir: Path | None = None) -> ManagedProbeSnapshot:
-        return ManagedSnapshotProbe(workspace_dir=workspace_dir).probe_pid(pid)
-
-
-def set_managed_player_block(pid: int, value: int, *, workspace_dir: Path | None = None) -> ManagedBlockWriteResult:
-    return ManagedSnapshotProbe(workspace_dir=workspace_dir).set_player_block(pid, value)
-
-
-def set_managed_power_amount(
-    pid: int,
-    *,
-    target: str,
-    power_type: str,
-    value: int,
-    workspace_dir: Path | None = None,
-) -> ManagedPowerWriteResult:
-    return ManagedSnapshotProbe(workspace_dir=workspace_dir).set_power_amount(pid, target=target, power_type=power_type, value=value)
-
-
-def alias_managed_powers(
-    pid: int,
-    *,
-    source: str,
-    dest: str,
-    workspace_dir: Path | None = None,
-) -> ManagedPowerAliasResult:
-    return ManagedSnapshotProbe(workspace_dir=workspace_dir).alias_powers(pid, source=source, dest=dest)
-
-
-def set_managed_player_energy(
-    pid: int,
-    *,
-    energy: int,
-    max_energy: int | None = None,
-    workspace_dir: Path | None = None,
-) -> ManagedEnergyWriteResult:
-    return ManagedSnapshotProbe(workspace_dir=workspace_dir).set_player_energy(pid, energy=energy, max_energy=max_energy)
-
-
-def set_managed_player_gold(
-    pid: int,
-    *,
-    gold: int,
-    workspace_dir: Path | None = None,
-) -> ManagedGoldWriteResult:
-    return ManagedSnapshotProbe(workspace_dir=workspace_dir).set_player_gold(pid, gold=gold)
+    return ManagedSnapshotProbe(workspace_dir=workspace_dir).probe_pid(pid)
 
 
 def probe_managed_pid(pid: int, *, workspace_dir: Path | None = None) -> dict[str, object]:

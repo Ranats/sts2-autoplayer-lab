@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "sts-autoplayer-lab"
 version = "0.0.0"
-description = "WIP local autoplay research toolkit for Slay the Spire 2."
+description = "WIP local autoplay research toolkit for Slay the Spire 2 with OCR and read-only memory probing."
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
